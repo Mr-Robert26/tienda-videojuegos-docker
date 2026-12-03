@@ -1,0 +1,71 @@
+# =====================================================================
+#  Tienda Digital de Videojuegos — orquestación con Docker Compose
+#  3 contenedores: base de datos (PostgreSQL) + API (Node/Express) + web (nginx)
+#
+#  Antes de la primera ejecución:   cp .env.example .env
+#  Levantar todo:                   docker compose up -d --build
+# =====================================================================
+services:
+  # -------------------------------------------------------------------
+  # 1. Base de datos PostgreSQL
+  # -------------------------------------------------------------------
+  db:
+    image: postgres:16-alpine
+    container_name: tienda_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?Define POSTGRES_USER en .env (copia .env.example)}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD en .env (copia .env.example)}
+      POSTGRES_DB: ${POSTGRES_DB:?Define POSTGRES_DB en .env (copia .env.example)}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data            # datos persistentes
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro # tablas + 10 registros (solo 1a vez)
+    ports:
+      - "${DB_HOST_PORT:-5433}:5432"   # para pgAdmin/psql desde tu computadora
+    healthcheck:                       # la API espera a que la BD acepte conexiones
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # -------------------------------------------------------------------
+  # 2. API REST (Node.js + Express + Swagger)
+  # -------------------------------------------------------------------
+  backend:
+    build: ./backend
+    container_name: tienda_api
+    restart: unless-stopped
+    environment:
+      PORT: 3000                        # puerto INTERNO del contenedor
+      DB_HOST: db                       # nombre del servicio, no "localhost"
+      DB_PORT: 5432                     # puerto INTERNO de la red de Docker
+      DB_USER: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      DB_NAME: ${POSTGRES_DB}
+    ports:
+      - "${API_PORT:-3000}:3000"        # API + Swagger (Hoppscotch, navegador)
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:                        # /health consulta la BD con SELECT 1
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3000/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  # -------------------------------------------------------------------
+  # 3. Frontend (nginx: sirve la tienda web y reenvía /api al backend)
+  # -------------------------------------------------------------------
+  frontend:
+    build: ./frontend
+    container_name: tienda_web
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-8081}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  postgres_data:

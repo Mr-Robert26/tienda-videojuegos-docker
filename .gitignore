@@ -1,0 +1,14 @@
+# Dependencias (se instalan dentro del contenedor)
+node_modules/
+
+# Variables de entorno con credenciales reales
+.env
+
+# Logs
+npm-debug.log*
+*.log
+
+# Archivos del sistema / editor
+.DS_Store
+.vscode/
+.idea/

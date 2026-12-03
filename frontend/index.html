@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tienda Digital de Videojuegos</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234F46E5'/%3E%3Cpath d='M16 6.5l8.2 4.75v9.5L16 25.5l-8.2-4.75v-9.5z' fill='none' stroke='white' stroke-width='1.8' stroke-linejoin='round'/%3E%3Cpath d='M14 12.6v6.8l5.8-3.4z' fill='white'/%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        // Aplica el tema guardado antes de pintar la página (evita el parpadeo)
+        (function () {
+            var tema = null;
+            try { tema = localStorage.getItem('tema'); } catch (e) {}
+            if (tema !== 'light' && tema !== 'dark') {
+                tema = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+            }
+            document.documentElement.setAttribute('data-theme', tema);
+        })();
+    </script>
+    <style>
+        /* ================================================================
+           Tema claro (por defecto) y tema oscuro
+           ================================================================ */
+        :root {
+            color-scheme: light;
+            --bg-page: #F8FAFC;
+            --bg-card: #FFFFFF;
+            --bg-muted: #F8FAFC;
+            --bg-hover: #F1F5F9;
+            --border-color: #E2E8F0;
+            --border-strong: #CBD5E1;
+            --text-primary: #0F172A;
+            --text-secondary: #5F6E82;
+            --input-border: #8592A6;
+            --accent: #4F46E5;
+            --accent-hover: #4338CA;
+            --accent-text: #4338CA;
+            --accent-soft: #EEF2FF;
+            --accent-soft-border: #E0E7FF;
+            --badge-text: #3730A3;
+            --ring: rgba(79, 70, 229, 0.22);
+            --success: #047857;
+            --danger: #B91C1C;
+            --danger-soft: #FEF2F2;
+            --danger-border: #FECACA;
+            --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748B' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+            --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
+            --shadow-md: 0 10px 28px rgba(15, 23, 42, 0.10), 0 2px 6px rgba(15, 23, 42, 0.05);
+            --radius: 10px;
+            --radius-sm: 8px;
+            --font: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+            --mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace;
+        }
+        [data-theme="dark"] {
+            color-scheme: dark;
+            --bg-page: #0B0F19;
+            --bg-card: #111827;
+            --bg-muted: #0F1522;
+            --bg-hover: #172033;
+            --border-color: #1F2937;
+            --border-strong: #374151;
+            --text-primary: #F9FAFB;
+            --text-secondary: #9CA3AF;
+            --input-border: #636B78;
+            --accent: #6366F1;
+            --accent-hover: #4F46E5;
+            --accent-text: #A5B4FC;
+            --accent-soft: rgba(99, 102, 241, 0.14);
+            --accent-soft-border: rgba(129, 140, 248, 0.30);
+            --badge-text: #C7D2FE;
+            --ring: rgba(129, 140, 248, 0.35);
+            --success: #34D399;
+            --danger: #F87171;
+            --danger-soft: rgba(248, 113, 113, 0.12);
+            --danger-border: rgba(248, 113, 113, 0.35);
+            --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%239CA3AF' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+            --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.30);
+            --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.45), 0 2px 6px rgba(0, 0, 0, 0.30);
+        }
+
+        *, *::before, *::after { box-sizing: border-box; }
+        html { -webkit-text-size-adjust: 100%; }
+        body {
+            margin: 0;
+            background: var(--bg-page);
+            color: var(--text-primary);
+            font-family: var(--font);
+            font-size: 14px;
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
+            transition: background-color .2s, color .2s;
+        }
+        .hidden { display: none !important; }
+        .ic { flex-shrink: 0; display: block; }
+
+        .page { max-width: 1160px; margin: 0 auto; padding: 20px 24px 48px; }
+
+        /* ================================================================
+           Encabezado
+           ================================================================ */
+        .topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 14px; }
+        .brand { display: flex; align-items: center; gap: 12px; }
+        .brand-logo { width: 38px; height: 38px; border-radius: 10px; }
+        .brand h1 { margin: 0; font-size: 19px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; }
+        .brand p { margin: 1px 0 0; color: var(--text-secondary); font-size: 13px; }
+        .topbar-actions { display: flex; align-items: center; gap: 8px; }
+
+        /* ================================================================
+           Botones
+           ================================================================ */
+        .btn {
+            display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+            height: 38px; padding: 0 16px; border-radius: var(--radius-sm);
+            font: 500 14px/1 var(--font); cursor: pointer; text-decoration: none;
+            border: 1px solid transparent; white-space: nowrap;
+            transition: background-color .15s, border-color .15s, color .15s, box-shadow .15s;
+        }
+        .btn:focus-visible, .btn-icon:focus-visible, .btn-row:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--ring); }
+        .btn-primary { background: #4F46E5; color: #FFFFFF; }
+        .btn-primary:hover { background: #4338CA; }
+        .btn-secondary { background: var(--bg-card); color: var(--text-primary); border-color: var(--border-color); box-shadow: var(--shadow-sm); }
+        .btn-secondary:hover { background: var(--bg-hover); border-color: var(--border-strong); }
+        .btn-secondary .ic { color: var(--text-secondary); }
+        .btn-icon {
+            width: 38px; height: 38px; display: inline-grid; place-items: center; cursor: pointer;
+            background: var(--bg-card); color: var(--text-secondary);
+            border: 1px solid var(--border-color); border-radius: var(--radius-sm); box-shadow: var(--shadow-sm);
+            transition: background-color .15s, color .15s, border-color .15s;
+        }
+        .btn-icon:hover { background: var(--bg-hover); color: var(--text-primary); border-color: var(--border-strong); }
+        [data-theme="dark"] .icono-luna, [data-theme="light"] .icono-sol { display: none; }
+
+        .btn-row {
+            display: inline-flex; align-items: center; gap: 6px;
+            height: 30px; padding: 0 10px; border-radius: 7px;
+            font: 500 13px/1 var(--font); cursor: pointer;
+            background: transparent; color: var(--text-secondary); border: 1px solid transparent;
+            transition: background-color .15s, color .15s, border-color .15s;
+        }
+        .btn-row:hover { background: var(--bg-card); border-color: var(--border-color); color: var(--text-primary); }
+        .btn-row.danger:hover { background: var(--danger-soft); border-color: var(--danger-border); color: var(--danger); }
+
+        /* ================================================================
+           Tarjetas de métricas
+           ================================================================ */
+        .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 14px; }
+        .kpi {
+            background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius);
+            padding: 12px 16px; display: flex; align-items: center; justify-content: space-between;
+            box-shadow: var(--shadow-sm);
+        }
+        .kpi-label { margin: 0; font-size: 12px; font-weight: 500; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; }
+        .kpi-value { margin: 4px 0 0; font-size: 24px; font-weight: 600; letter-spacing: -0.02em; line-height: 1; font-variant-numeric: tabular-nums; }
+        .kpi-icon { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent-text); }
+        .alerta {
+            grid-column: 1 / -1; display: flex; gap: 12px; align-items: flex-start;
+            background: var(--danger-soft); border: 1px solid var(--danger-border); color: var(--danger);
+            border-radius: var(--radius); padding: 14px 16px;
+        }
+        .alerta code { font-family: var(--mono); font-size: 12.5px; }
+
+        /* ================================================================
+           Pestañas (sin desbordamiento vertical)
+           ================================================================ */
+        .tabs {
+            display: flex; gap: 4px; margin-bottom: 12px;
+            box-shadow: inset 0 -1px 0 var(--border-color);
+            overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
+        }
+        .tabs::-webkit-scrollbar { display: none; }
+        .tab {
+            display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px;
+            background: none; border: none; font: 500 14px/1 var(--font); color: var(--text-secondary);
+            cursor: pointer; white-space: nowrap; transition: color .15s, box-shadow .15s;
+        }
+        .tab:hover { color: var(--text-primary); }
+        .tab.is-active { color: var(--accent-text); box-shadow: inset 0 -2px 0 var(--accent); }
+        .tab:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--ring); border-radius: 6px; }
+
+        /* ================================================================
+           Tarjetas de contenido
+           ================================================================ */
+        .card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius); box-shadow: var(--shadow-sm); }
+        .card + .card { margin-top: 14px; }
+        .card-head {
+            display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+            padding: 9px 20px; border-bottom: 1px solid var(--border-color); min-height: 50px;
+        }
+        .card-head h2, .card-head h3 { margin: 0; font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+        .card-body { padding: 14px 20px 16px; }
+        .contador {
+            font-size: 12.5px; color: var(--text-secondary); font-variant-numeric: tabular-nums; white-space: nowrap;
+            background: var(--bg-muted); border: 1px solid var(--border-color); border-radius: 999px; padding: 3px 10px;
+        }
+        .toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+        /* ================================================================
+           Formulario: los campos y el botón comparten una sola fila
+           ================================================================ */
+        .form { display: grid; grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)) auto; gap: 14px; align-items: end; }
+        .field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 500; color: var(--text-primary); min-width: 0; }
+        .input {
+            height: 38px; width: 100%; padding: 0 12px;
+            font: 400 14px var(--font); color: var(--text-primary);
+            background: var(--bg-card); border: 1px solid var(--input-border); border-radius: var(--radius-sm);
+            transition: border-color .15s, box-shadow .15s;
+        }
+        .input::placeholder { color: var(--text-secondary); opacity: 1; }
+        .input:hover { border-color: var(--text-primary); }
+        .input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--ring); }
+        select.input {
+            appearance: none; padding-right: 34px; cursor: pointer; text-overflow: ellipsis;
+            background-image: var(--chevron); background-repeat: no-repeat; background-position: right 10px center;
+        }
+        select.input option { background: var(--bg-card); color: var(--text-primary); }
+        input[type=number].input { font-variant-numeric: tabular-nums; }
+        .input-sm { height: 34px; font-size: 13px; }
+        .form-actions { display: flex; gap: 8px; }
+        .form-actions .btn { min-width: 128px; }
+
+        .search { position: relative; display: block; }
+        .search .ic { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--text-secondary); pointer-events: none; }
+        .search .input { width: 240px; padding-left: 32px; }
+        .search .input::-webkit-search-cancel-button { cursor: pointer; }
+        #filtro { width: 190px; }
+
+        /* ================================================================
+           Tabla (anchos fijos por columna)
+           ================================================================ */
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; min-width: 760px; table-layout: fixed; border-collapse: collapse; text-align: left; }
+        thead th {
+            padding: 10px 20px; background: var(--bg-muted);
+            font-size: 12px; font-weight: 500; color: var(--text-secondary);
+            text-transform: uppercase; letter-spacing: 0.05em; white-space: nowrap;
+            border-bottom: 1px solid var(--border-color);
+        }
+        tbody td {
+            padding: 9px 20px; border-bottom: 1px solid var(--border-color); vertical-align: middle;
+            overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+        }
+        tbody tr:last-child td { border-bottom: none; }
+        tbody tr { transition: background-color .12s; }
+        tbody tr:hover { background: var(--bg-hover); }
+        th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
+        th.acciones, td.acciones { text-align: right; }
+        td.acciones { overflow: visible; text-overflow: clip; padding-right: 14px; }
+        td.col-id { font-family: var(--mono); font-size: 13px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+        td.fecha { color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+        .badge {
+            display: inline-flex; align-items: center; max-width: 100%; height: 22px; padding: 0 9px;
+            font-size: 12px; font-weight: 500; color: var(--badge-text);
+            background: var(--accent-soft); border: 1px solid var(--accent-soft-border); border-radius: 999px;
+            overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+        }
+        .code {
+            font-family: var(--mono); font-size: 12.5px; letter-spacing: 0.02em;
+            background: var(--bg-muted); border: 1px solid var(--border-color); border-radius: 6px; padding: 2px 7px;
+        }
+
+        /* Estados vacíos */
+        td.vacio { padding: 40px 20px; text-align: center; white-space: normal; color: var(--text-secondary); }
+        .vacio-icono {
+            width: 44px; height: 44px; margin: 0 auto 12px; border-radius: 12px; display: grid; place-items: center;
+            background: var(--bg-muted); border: 1px solid var(--border-color); color: var(--text-secondary);
+        }
+        .vacio strong { display: block; color: var(--text-primary); font-weight: 600; margin-bottom: 4px; }
+        .vacio .btn { margin-top: 14px; height: 34px; }
+        td.vacio.error, td.vacio.error strong { color: var(--danger); }
+        td.vacio.error .vacio-icono { color: var(--danger); background: var(--danger-soft); border-color: var(--danger-border); }
+
+        /* ================================================================
+           Toast (aviso flotante)
+           ================================================================ */
+        .aviso {
+            position: fixed; right: 24px; bottom: 24px; z-index: 50; width: 360px; max-width: calc(100vw - 32px);
+            display: flex; align-items: flex-start; gap: 12px; padding: 14px 14px 14px 16px;
+            background: var(--bg-card); color: var(--text-primary);
+            border: 1px solid var(--border-color); border-radius: var(--radius); box-shadow: var(--shadow-md);
+            animation: entrar .2s ease-out;
+        }
+        .aviso .aviso-icono { margin-top: 1px; }
+        .aviso-ok .aviso-icono { color: var(--success); }
+        .aviso-error .aviso-icono { color: var(--danger); }
+        .aviso-texto { flex: 1; min-width: 0; }
+        .aviso-titulo { display: block; font-weight: 600; font-size: 14px; }
+        .aviso-mensaje { display: block; color: var(--text-secondary); font-size: 13px; margin-top: 2px; }
+        .aviso-cerrar { background: none; border: none; padding: 2px; color: var(--text-secondary); cursor: pointer; border-radius: 6px; }
+        .aviso-cerrar:hover { color: var(--text-primary); background: var(--bg-hover); }
+        @keyframes entrar { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+        /* ================================================================
+           Responsivo
+           ================================================================ */
+        @media (max-width: 960px) {
+            .form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .form-actions { grid-column: 1 / -1; }
+        }
+        @media (max-width: 860px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        @media (max-width: 600px) {
+            .page { padding: 16px 16px 40px; }
+            .kpis { gap: 10px; }
+            .kpi-icon { display: none; }
+            .form { grid-template-columns: 1fr; }
+            .form-actions .btn-primary { flex: 1; }
+            .toolbar, .search, .search .input, #filtro { width: 100%; }
+            .btn-row span { display: none; }
+            .topbar-actions { width: 100%; }
+            .topbar-actions .btn { flex: 1; }
+        }
+    </style>
+</head>
+<body>
+    <div class="page">
+
+        <!-- Encabezado -->
+        <header class="topbar">
+            <div class="brand">
+                <svg class="brand-logo" viewBox="0 0 32 32" aria-hidden="true">
+                    <rect width="32" height="32" rx="8" fill="#4F46E5"/>
+                    <path d="M16 6.5l8.2 4.75v9.5L16 25.5l-8.2-4.75v-9.5z" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/>
+                    <path d="M14 12.6v6.8l5.8-3.4z" fill="#fff"/>
+                </svg>
+                <div>
+                    <h1>Tienda Digital de Videojuegos</h1>
+                    <p>Gestión de catálogo, desarrolladoras, usuarios y licencias</p>
+                </div>
+            </div>
+            <div class="topbar-actions">
+                <a id="linkSwagger" href="/api-docs" target="_blank" rel="noopener" class="btn btn-secondary">
+                    <svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+                    Documentación API
+                    <svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>
+                </a>
+                <button id="botonTema" type="button" class="btn-icon" onclick="alternarTema()" aria-label="Cambiar tema" title="Cambiar tema">
+                    <svg class="ic icono-luna" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+                    <svg class="ic icono-sol" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+                </button>
+            </div>
+        </header>
+
+        <!-- Tarjetas con totales -->
+        <section id="totales" class="kpis" aria-label="Resumen"></section>
+
+        <!-- Pestañas -->
+        <nav id="tabs" class="tabs" aria-label="Secciones"></nav>
+
+        <!-- Formulario (crear / editar) -->
+        <div class="card">
+            <div class="card-head">
+                <h2 id="tituloForm"></h2>
+            </div>
+            <div class="card-body">
+                <form id="formulario" class="form"></form>
+            </div>
+        </div>
+
+        <!-- Tabla -->
+        <div class="card">
+            <div class="card-head">
+                <h3 id="tituloTabla">Registros</h3>
+                <div class="toolbar">
+                    <label class="search">
+                        <svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                        <input id="busqueda" type="search" class="input input-sm" placeholder="Buscar…" aria-label="Buscar en la tabla" autocomplete="off">
+                    </label>
+                    <select id="filtro" class="input input-sm" aria-label="Filtrar"></select>
+                    <span id="conteo" class="contador"></span>
+                </div>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <colgroup id="columnas"></colgroup>
+                    <thead id="cabecera"></thead>
+                    <tbody id="cuerpo"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Aviso flotante (toast) -->
+    <div id="aviso" class="aviso hidden" role="status" aria-live="polite"></div>
+
+    <script>
+        // Dentro de Docker la página la sirve nginx, que reenvía /api al backend:
+        // basta una URL relativa. Si se abre index.html como archivo (file://),
+        // se llama directo a la API publicada en localhost:3000.
+        const BASE = location.protocol === 'file:' ? 'http://localhost:3000' : '';
+        const API = `${BASE}/api`;
+        document.getElementById('linkSwagger').href = `${BASE}/api-docs`;
+
+        // -----------------------------------------------------------------
+        // Tema claro / oscuro (se guarda en localStorage)
+        // -----------------------------------------------------------------
+        function alternarTema() {
+            const nuevo = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', nuevo);
+            try { localStorage.setItem('tema', nuevo); } catch (e) {}
+            actualizarBotonTema();
+        }
+        function actualizarBotonTema() {
+            const oscuro = document.documentElement.getAttribute('data-theme') === 'dark';
+            const boton = document.getElementById('botonTema');
+            const texto = oscuro ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro';
+            boton.setAttribute('aria-label', texto);
+            boton.title = texto;
+        }
+        actualizarBotonTema();
+
+        // -----------------------------------------------------------------
+        // Íconos SVG (trazo fino, estilo Lucide)
+        // -----------------------------------------------------------------
+        const svg = (trazos, size = 18, clase = '') =>
+            `<svg class="ic ${clase}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${trazos}</svg>`;
+        const ICONOS = {
+            gamepad: '<line x1="6" x2="10" y1="11" y2="11"/><line x1="8" x2="8" y1="9" y2="13"/><line x1="15" x2="15.01" y1="12" y2="12"/><line x1="18" x2="18.01" y1="10" y2="10"/><path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258-.007-.05-.011-.1-.017-.151A4 4 0 0 0 17.32 5z"/>',
+            edificio: '<path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/>',
+            usuarios: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+            llave: '<path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/>',
+            lapiz: '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/>',
+            basura: '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/>',
+            mas: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+            check: '<path d="M20 6 9 17l-5-5"/>',
+            cerrar: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+            ok: '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
+            alerta: '<circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/>',
+            bandeja: '<polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
+            sinResultados: '<path d="m13.5 8.5-5 5"/><path d="m8.5 8.5 5 5"/><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+        };
+
+        // -----------------------------------------------------------------
+        // Configuración de cada tabla: campos del formulario, columnas
+        // (con su ancho) y el filtro de la cabecera de la tabla
+        // -----------------------------------------------------------------
+        const ENTIDADES = {
+            videojuegos: {
+                titulo: 'Catálogo', singular: 'videojuego', icono: ICONOS.gamepad,
+                campos: [
+                    { name: 'titulo', label: 'Título', type: 'text', required: true, ph: 'Ej. Hollow Knight' },
+                    { name: 'genero', label: 'Género', type: 'text', required: true, ph: 'Ej. Metroidvania' },
+                    { name: 'precio', label: 'Precio (MXN)', type: 'number', step: '0.01', min: '0.01', required: true, ph: '299.00' },
+                    { name: 'desarrolladora_id', label: 'Desarrolladora', type: 'select', fuente: 'desarrolladoras', texto: d => d.nombre_empresa, required: true },
+                ],
+                columnas: [
+                    { key: 'id', label: 'ID', fmt: v => `#${v}`, w: '72px' },
+                    { key: 'titulo', label: 'Título' },
+                    { key: 'genero', label: 'Género', badge: true, w: '170px' },
+                    { key: 'precio', label: 'Precio', fmt: v => dinero(v), num: true, w: '130px' },
+                    { key: 'desarrolladora', label: 'Desarrolladora', w: '190px' },
+                ],
+                filtro: { todos: 'Todos los géneros', valor: r => r.genero },
+            },
+            desarrolladoras: {
+                titulo: 'Desarrolladoras', singular: 'desarrolladora', icono: ICONOS.edificio,
+                campos: [
+                    { name: 'nombre_empresa', label: 'Empresa', type: 'text', required: true, ph: 'Ej. Team Cherry' },
+                    { name: 'pais', label: 'País', type: 'text', required: true, ph: 'Ej. Australia' },
+                ],
+                columnas: [
+                    { key: 'id', label: 'ID', fmt: v => `#${v}`, w: '72px' },
+                    { key: 'nombre_empresa', label: 'Empresa' },
+                    { key: 'pais', label: 'País', w: '260px' },
+                ],
+                filtro: { todos: 'Todos los países', valor: r => r.pais },
+            },
+            usuarios: {
+                titulo: 'Usuarios', singular: 'usuario', icono: ICONOS.usuarios,
+                campos: [
+                    { name: 'nickname', label: 'Nickname', type: 'text', required: true, ph: 'Ej. samus_aran' },
+                    { name: 'correo', label: 'Correo', type: 'email', required: true, ph: 'nombre@correo.com' },
+                ],
+                columnas: [
+                    { key: 'id', label: 'ID', fmt: v => `#${v}`, w: '72px' },
+                    { key: 'nickname', label: 'Nickname', w: '220px' },
+                    { key: 'correo', label: 'Correo' },
+                    { key: 'fecha_registro', label: 'Registro', fmt: v => fecha(v), fecha: true, w: '150px' },
+                ],
+                filtro: { todos: 'Todos los dominios', valor: r => String(r.correo || '').split('@')[1] },
+            },
+            licencias: {
+                titulo: 'Licencias', singular: 'licencia', icono: ICONOS.llave,
+                campos: [
+                    { name: 'usuario_id', label: 'Usuario', type: 'select', fuente: 'usuarios', texto: u => u.nickname, required: true },
+                    { name: 'videojuego_id', label: 'Videojuego', type: 'select', fuente: 'videojuegos', texto: v => `${v.titulo} (${dinero(v.precio)})`, required: true },
+                    { name: 'codigo_activacion', label: 'Código de activación', type: 'text', required: false, ph: 'Vacío = se genera automáticamente' },
+                ],
+                columnas: [
+                    { key: 'id', label: 'ID', fmt: v => `#${v}`, w: '72px' },
+                    { key: 'codigo_activacion', label: 'Código', mono: true, w: '210px' },
+                    { key: 'usuario', label: 'Usuario', w: '150px' },
+                    { key: 'videojuego', label: 'Videojuego' },
+                    { key: 'precio_pagado', label: 'Pagado', fmt: v => dinero(v), num: true, w: '120px' },
+                    { key: 'fecha_compra', label: 'Compra', fmt: v => fecha(v), fecha: true, w: '130px' },
+                ],
+                filtro: { todos: 'Todos los usuarios', valor: r => r.usuario },
+            },
+        };
+
+        let actual = 'videojuegos';   // pestaña activa
+        let editandoId = null;        // null = modo crear
+        let registros = [];           // filas cargadas de la pestaña activa
+        let busqueda = '';            // texto del buscador
+        let filtroSel = '';           // valor elegido en el filtro
+
+        // -----------------------------------------------------------------
+        // Utilidades
+        // -----------------------------------------------------------------
+        const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        const dinero = v => Number(v).toLocaleString('es-MX', { style: 'currency', currency: 'MXN' });
+        const fecha = v => new Date(v).toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' });
+        const normalizar = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+
+        // Toast discreto en la esquina inferior derecha
+        function avisar(mensaje, ok = true) {
+            const el = document.getElementById('aviso');
+            el.innerHTML = `${svg(ok ? ICONOS.ok : ICONOS.alerta, 20, 'aviso-icono')}
+                <div class="aviso-texto"><span class="aviso-titulo"></span><span class="aviso-mensaje"></span></div>
+                <button type="button" class="aviso-cerrar" aria-label="Cerrar aviso">${svg(ICONOS.cerrar, 16)}</button>`;
+            el.querySelector('.aviso-titulo').textContent = ok ? 'Listo' : 'No se pudo completar';
+            el.querySelector('.aviso-mensaje').textContent = mensaje.charAt(0).toUpperCase() + mensaje.slice(1);
+            el.querySelector('.aviso-cerrar').onclick = () => el.classList.add('hidden');
+            el.className = `aviso ${ok ? 'aviso-ok' : 'aviso-error'}`;
+            clearTimeout(avisar.t);
+            avisar.t = setTimeout(() => el.classList.add('hidden'), ok ? 3500 : 6000);
+        }
+
+        // Petición a la API; lanza un Error con el mensaje que devuelve el backend
+        async function api(ruta, opciones = {}) {
+            const res = await fetch(`${API}/${ruta}`, {
+                headers: { 'Content-Type': 'application/json' },
+                ...opciones,
+            });
+            const datos = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(datos.error || `Error ${res.status}`);
+            return datos;
+        }
+
+        // -----------------------------------------------------------------
+        // Totales
+        // -----------------------------------------------------------------
+        async function cargarTotales() {
+            const cont = document.getElementById('totales');
+            try {
+                const listas = await Promise.all(Object.keys(ENTIDADES).map(k => api(k)));
+                cont.innerHTML = Object.entries(ENTIDADES).map(([k, cfg], i) => `
+                    <div class="kpi">
+                        <div>
+                            <p class="kpi-label">${cfg.titulo}</p>
+                            <p class="kpi-value">${listas[i].length}</p>
+                        </div>
+                        <div class="kpi-icon">${svg(cfg.icono, 18)}</div>
+                    </div>`).join('');
+            } catch {
+                cont.innerHTML = `<div class="alerta">${svg(ICONOS.alerta, 18)}
+                    <div>No se pudo conectar con la API en <code>${esc(API)}</code>. ¿Está corriendo el contenedor <b>tienda_api</b>?</div></div>`;
+            }
+        }
+
+        // -----------------------------------------------------------------
+        // Pestañas
+        // -----------------------------------------------------------------
+        function pintarTabs() {
+            document.getElementById('tabs').innerHTML = Object.entries(ENTIDADES).map(([k, cfg]) => `
+                <button type="button" onclick="cambiarTab('${k}')" class="tab ${k === actual ? 'is-active' : ''}"
+                    ${k === actual ? 'aria-current="page"' : ''}>
+                    ${svg(cfg.icono, 16)}${cfg.titulo}
+                </button>`).join('');
+        }
+
+        async function cambiarTab(k) {
+            actual = k;
+            editandoId = null;
+            busqueda = '';
+            filtroSel = '';
+            document.getElementById('busqueda').value = '';
+            pintarTabs();
+            await pintarFormulario();
+            await cargarTabla();
+        }
+
+        // -----------------------------------------------------------------
+        // Formulario dinámico
+        // -----------------------------------------------------------------
+        async function pintarFormulario(valores = {}) {
+            const cfg = ENTIDADES[actual];
+            document.getElementById('tituloForm').textContent =
+                editandoId ? `Editar ${cfg.singular} #${editandoId}` : `Registrar ${cfg.singular}`;
+
+            const htmlCampos = await Promise.all(cfg.campos.map(async c => {
+                const val = valores[c.name] ?? '';
+                if (c.type === 'select') {
+                    const opciones = await api(c.fuente).catch(() => []);
+                    return `<label class="field">${c.label}
+                        <select name="${c.name}" ${c.required ? 'required' : ''} class="input">
+                            <option value="">Selecciona…</option>
+                            ${opciones.map(o => `<option value="${o.id}" ${o.id == val ? 'selected' : ''}>${esc(c.texto(o))}</option>`).join('')}
+                        </select></label>`;
+                }
+                return `<label class="field">${c.label}
+                    <input name="${c.name}" type="${c.type}" value="${esc(val)}" ${c.required ? 'required' : ''}
+                        ${c.step ? `step="${c.step}"` : ''} ${c.min ? `min="${c.min}"` : ''}
+                        ${c.ph ? `placeholder="${esc(c.ph)}"` : ''} autocomplete="off"
+                        class="input"></label>`;
+            }));
+
+            const form = document.getElementById('formulario');
+            form.style.setProperty('--cols', cfg.campos.length);
+            form.innerHTML = htmlCampos.join('') + `
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">
+                        ${svg(editandoId ? ICONOS.check : ICONOS.mas, 16)}${editandoId ? 'Guardar' : 'Agregar'}
+                    </button>
+                    ${editandoId ? `<button type="button" onclick="cancelarEdicion()" class="btn btn-secondary">${svg(ICONOS.cerrar, 16)}Cancelar</button>` : ''}
+                </div>`;
+        }
+
+        document.getElementById('formulario').addEventListener('submit', async e => {
+            e.preventDefault();
+            const cfg = ENTIDADES[actual];
+            const datos = Object.fromEntries(new FormData(e.target));
+            // Convertir números y quitar campos opcionales vacíos
+            cfg.campos.forEach(c => {
+                if (c.type === 'number' || c.type === 'select') datos[c.name] = Number(datos[c.name]);
+                if (!c.required && !datos[c.name]) delete datos[c.name];
+            });
+            try {
+                if (editandoId) {
+                    await api(`${actual}/${editandoId}`, { method: 'PUT', body: JSON.stringify(datos) });
+                    avisar(`${cfg.singular} #${editandoId} actualizado`);
+                } else {
+                    const nuevo = await api(actual, { method: 'POST', body: JSON.stringify(datos) });
+                    avisar(`${cfg.singular} #${nuevo.id} creado`);
+                }
+                editandoId = null;
+                await pintarFormulario();
+                await cargarTabla();
+                cargarTotales();
+            } catch (err) {
+                avisar(err.message, false);
+            }
+        });
+
+        async function editar(id) {
+            editandoId = id;
+            await pintarFormulario(registros.find(r => r.id === id));
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        async function cancelarEdicion() {
+            editandoId = null;
+            await pintarFormulario();
+        }
+
+        async function eliminar(id) {
+            const cfg = ENTIDADES[actual];
+            if (!confirm(`¿Eliminar ${cfg.singular} #${id}?`)) return;
+            try {
+                await api(`${actual}/${id}`, { method: 'DELETE' });
+                avisar(`${cfg.singular} #${id} eliminado`);
+                if (editandoId === id) await cancelarEdicion();
+                await cargarTabla();
+                cargarTotales();
+            } catch (err) {
+                avisar(err.message, false);   // ej. 409: tiene registros que dependen de él
+            }
+        }
+
+        // -----------------------------------------------------------------
+        // Tabla: carga desde la API, búsqueda y filtro en el navegador
+        // -----------------------------------------------------------------
+        const claseCelda = c => c.key === 'id' ? 'col-id' : c.num ? 'num' : c.fecha ? 'fecha' : '';
+        const textoCelda = (c, r) => c.fmt ? c.fmt(r[c.key]) : r[c.key];
+
+        function celda(c, r) {
+            const texto = esc(textoCelda(c, r));
+            if (c.badge) return `<span class="badge">${texto}</span>`;
+            if (c.mono) return `<span class="code">${texto}</span>`;
+            return texto;
+        }
+
+        function filtrar() {
+            const cfg = ENTIDADES[actual];
+            const q = normalizar(busqueda.trim());
+            return registros.filter(r =>
+                (!filtroSel || String(cfg.filtro.valor(r)) === filtroSel) &&
+                (!q || cfg.columnas.some(c => normalizar(textoCelda(c, r)).includes(q))));
+        }
+
+        function poblarFiltro() {
+            const cfg = ENTIDADES[actual];
+            const valores = [...new Set(registros.map(cfg.filtro.valor).filter(Boolean).map(String))]
+                .sort((a, b) => a.localeCompare(b, 'es'));
+            if (!valores.includes(filtroSel)) filtroSel = '';
+            const sel = document.getElementById('filtro');
+            sel.innerHTML = `<option value="">${cfg.filtro.todos}</option>` +
+                valores.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
+            sel.value = filtroSel;
+        }
+
+        function limpiarFiltros() {
+            busqueda = '';
+            filtroSel = '';
+            document.getElementById('busqueda').value = '';
+            document.getElementById('filtro').value = '';
+            pintarFilas();
+        }
+
+        function estadoVacio(icono, titulo, texto, conBoton) {
+            return `<tr><td colspan="${ENTIDADES[actual].columnas.length + 1}" class="vacio">
+                <div class="vacio-icono">${svg(icono, 22)}</div>
+                <strong>${titulo}</strong>${texto}
+                ${conBoton ? `<div><button type="button" class="btn btn-secondary" onclick="limpiarFiltros()">${svg(ICONOS.cerrar, 14)}Limpiar filtros</button></div>` : ''}
+            </td></tr>`;
+        }
+
+        function pintarFilas() {
+            const cfg = ENTIDADES[actual];
+            const cuerpo = document.getElementById('cuerpo');
+            const visibles = filtrar();
+            const total = registros.length;
+            const palabra = n => n === 1 ? 'registro' : 'registros';
+            document.getElementById('conteo').textContent =
+                visibles.length === total ? `${total} ${palabra(total)}` : `${visibles.length} de ${total} ${palabra(total)}`;
+
+            if (total === 0) {
+                cuerpo.innerHTML = estadoVacio(ICONOS.bandeja, 'Sin registros todavía', 'Usa el formulario de arriba para agregar el primero.', false);
+                return;
+            }
+            if (visibles.length === 0) {
+                cuerpo.innerHTML = estadoVacio(ICONOS.sinResultados, 'Sin resultados',
+                    busqueda.trim() ? `No hay coincidencias para “${esc(busqueda.trim())}”.` : 'Ningún registro coincide con el filtro.', true);
+                return;
+            }
+            cuerpo.innerHTML = visibles.map(r => `
+                <tr>
+                    ${cfg.columnas.map(c => `<td class="${claseCelda(c)}" title="${esc(textoCelda(c, r))}">${celda(c, r)}</td>`).join('')}
+                    <td class="acciones">
+                        <button type="button" onclick="editar(${r.id})" class="btn-row" title="Editar" aria-label="Editar ${cfg.singular} #${r.id}">${svg(ICONOS.lapiz, 15)}<span>Editar</span></button>
+                        <button type="button" onclick="eliminar(${r.id})" class="btn-row danger" title="Eliminar" aria-label="Eliminar ${cfg.singular} #${r.id}">${svg(ICONOS.basura, 15)}<span>Eliminar</span></button>
+                    </td>
+                </tr>`).join('');
+        }
+
+        async function cargarTabla() {
+            const cfg = ENTIDADES[actual];
+            document.getElementById('tituloTabla').textContent = cfg.titulo;
+            document.getElementById('busqueda').placeholder = `Buscar en ${cfg.titulo.toLowerCase()}…`;
+            document.getElementById('columnas').innerHTML =
+                cfg.columnas.map(c => `<col style="width:${c.w || 'auto'}">`).join('') + '<col style="width:216px">';
+            document.getElementById('cabecera').innerHTML = `<tr>
+                ${cfg.columnas.map(c => `<th class="${c.num ? 'num' : ''}">${c.label}</th>`).join('')}
+                <th class="acciones">Acciones</th></tr>`;
+            const cuerpo = document.getElementById('cuerpo');
+            try {
+                registros = await api(actual);
+            } catch (err) {
+                registros = [];
+                document.getElementById('conteo').textContent = '';
+                cuerpo.innerHTML = `<tr><td colspan="${cfg.columnas.length + 1}" class="vacio error">
+                    <div class="vacio-icono">${svg(ICONOS.alerta, 22)}</div><strong>No se pudieron cargar los datos</strong>${esc(err.message)}</td></tr>`;
+                return;
+            }
+            poblarFiltro();
+            pintarFilas();
+        }
+
+        document.getElementById('busqueda').addEventListener('input', e => { busqueda = e.target.value; pintarFilas(); });
+        document.getElementById('filtro').addEventListener('change', e => { filtroSel = e.target.value; pintarFilas(); });
+
+        // Arranque
+        cargarTotales();
+        cambiarTab('videojuegos');
+    </script>
+</body>
+</html>
